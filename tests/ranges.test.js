@@ -1,0 +1,40 @@
+const { chromium } = require('C:/Users/MONITOR/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+(async () => {
+  const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const context = await browser.newContext({ offline: true });
+  try {
+    await context.addInitScript(() => { const D = Date; window.__today = '2027-01-15T12:00:00'; window.Date = class extends D { constructor(...args) { super(...(args.length ? args : [window.__today])); } static now() { return new D(window.__today).getTime(); } }; });
+    const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../index.html')).href);
+    await page.locator('#add-task').click(); await page.locator('[name=title]').fill('Встреча'); await page.locator(`[name=category][value=\"${'work'}\"]`).check(); await page.locator('[name=slot]').selectOption('hour-9'); await page.locator('#task-form button[type=submit]').click();
+    await page.locator('#add-task').click(); await page.locator('[name=title]').fill('Отпуск'); await page.locator(`[name=category][value=\"${'travel'}\"]`).check(); await page.locator('[name=multi]').check();
+    assert.equal(await page.locator('#slot-label').isVisible(), false); assert.equal(await page.locator('#time-label').isVisible(), false);
+    await page.locator('[name=endDate]').fill('2027-01-14'); await page.locator('#task-form button[type=submit]').click(); assert.match(await page.locator('#form-error').innerText(), /окончания/);
+    await page.locator('[name=endDate]').fill('2027-04-01'); await page.locator('#task-form button[type=submit]').click(); assert.match(await page.locator('#form-error').innerText(), /окончания/);
+    await page.locator('[name=endDate]').fill('2027-02-02'); await page.locator('#task-form button[type=submit]').click();
+    assert.equal(await page.locator('.task').filter({hasText:'Встреча'}).count(), 1); assert.equal(await page.locator('[data-slot=hour]').count(), 0);
+    assert.equal(await page.locator('.task').filter({hasText:'Встреча'}).locator('.task-time').innerText(), '09:00');
+    let range = page.locator('.task').filter({hasText:'Отпуск'}); assert.equal(await range.locator('input[type=checkbox]').count(), 0); assert.match(await range.innerText(), /15\.01\.2027.*02\.02\.2027/);
+    assert.equal(await page.locator('[data-date="2027-01-14"] .vacation-label').count(), 0); assert.equal(await page.locator('[data-date="2027-01-31"] .vacation-label').count(), 1);
+    await page.locator('#next').click(); assert.equal(await page.locator('[data-date="2027-02-01"] .vacation-label').count(), 1); assert.equal(await page.locator('[data-date="2027-02-02"] .vacation-label').count(), 1); assert.equal(await page.locator('[data-date="2027-02-03"] .vacation-label').count(), 0);
+    await page.reload(); await page.locator('#next').click(); await page.locator('[data-date="2027-02-02"]').click(); range = page.locator('.task').filter({hasText:'Отпуск'}); assert.equal(await range.count(), 1); assert.equal(await range.locator('input[type=checkbox]').count(), 0);
+    await range.getByRole('button', {name:'Изменить'}).click(); await page.locator('[name=endDate]').fill('2027-02-05'); await page.locator('#task-form button[type=submit]').click();
+    await page.locator('#next').click(); assert.equal(await page.locator('[data-date="2027-02-05"] .vacation-label').count(), 1);
+    await page.locator('[data-date="2027-02-03"]').click(); assert.equal(await page.locator('.task').filter({hasText:'Отпуск'}).count(), 1);
+    let confirmMessage = ''; page.once('dialog', async d => { confirmMessage = d.message(); await d.dismiss(); }); await page.locator('.task').filter({hasText:'Отпуск'}).getByRole('button', {name:'Удалить'}).click(); assert.match(confirmMessage, /всех датах/); assert.equal(await page.locator('.task').filter({hasText:'Отпуск'}).count(), 1);
+    page.once('dialog', d => d.accept()); await page.locator('.task').filter({hasText:'Отпуск'}).getByRole('button', {name:'Удалить'}).click(); assert.equal(await page.locator('[data-date="2027-02-05"] .vacation-label').count(), 0);
+    await page.locator('#previous').click(); await page.locator('[data-date="2027-01-15"]').click(); assert.equal(await page.locator('.task').filter({hasText:'Встреча'}).count(), 1);
+    await page.locator('#add-task').click(); await page.locator('[name=title]').fill('Поездка'); await page.locator(`[name=category][value=\"${'trip'}\"]`).check(); await page.locator('#task-form button[type=submit]').click();
+    let trip = page.locator('.task').filter({hasText:'Поездка'}); await trip.locator('input[type=checkbox]').check();
+    await trip.getByRole('button', {name:'Изменить'}).click(); await page.locator('[name=multi]').check(); await page.locator('[name=endDate]').fill('2027-01-18'); await page.locator('#task-form button[type=submit]').click();
+    trip = page.locator('.task').filter({hasText:'Поездка'}); assert.equal(await page.locator('[data-date="2027-01-18"] .trip-label').count(), 1); await page.reload(); trip = page.locator('.task').filter({hasText:'Поездка'}); assert.equal(await page.locator('[data-date="2027-01-18"] .trip-label').count(), 1); assert.equal(await trip.locator('input[type=checkbox]').count(), 0); assert.doesNotMatch(await trip.innerText(), /Выполнено|Не выполнено/);
+    await trip.getByRole('button', {name:'Изменить'}).click(); await page.locator('[name=multi]').uncheck(); await page.locator('#task-form button[type=submit]').click();
+    trip = page.locator('.task').filter({hasText:'Поездка'}); assert.equal(await trip.locator('input[type=checkbox]').isChecked(), false); assert.equal(await page.locator('[data-date="2027-01-18"] .trip-label').count(), 0);
+    await trip.getByRole('button', {name:'Изменить'}).click(); await page.locator('[name=multi]').check(); await page.locator('[name=endDate]').fill('2027-01-18'); await page.locator('#task-form button[type=submit]').click();
+    await page.evaluate(() => { window.__today = '2027-01-16T12:00:00'; }); await page.locator('[data-date="2027-01-16"]').click(); trip = page.locator('.task').filter({hasText:'Поездка'}); assert.equal(await trip.locator('button').count(), 0); assert.equal(await trip.locator('input').count(), 0); assert.doesNotMatch(await trip.innerText(), /Не выполнено/);
+    assert.deepEqual(errors, []); console.log('Все проверки отпуска прошли.');
+  } finally { await context.close(); await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

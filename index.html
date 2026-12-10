@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Планировщик 2027</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="intro"><p class="eyebrow">ЯНВАРЬ — МАРТ 2027</p><h1>Мой планировщик</h1><p>Выберите день, чтобы посмотреть план</p></header>
+    <div class="layout">
+      <section class="card calendar" aria-label="Календарь">
+        <div class="calendar-heading"><button id="previous" class="arrow" type="button" aria-label="Предыдущий месяц">‹</button><h2 id="month"></h2><button id="next" class="arrow" type="button" aria-label="Следующий месяц">›</button></div>
+        <div class="weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+        <div id="calendar-days" class="days"></div>
+        <div class="legend"><span><i class="legend-dot holiday-dot"></i> Выходной или праздник</span><span><i class="legend-dot selected-dot"></i> Выбранный день</span></div>
+        <p class="calendar-note">Рабочие и перенесённые дни отмечены в календаре.</p>
+      </section>
+      <section class="card day-plan" aria-labelledby="day-title" aria-live="polite">
+        <p class="eyebrow">ПЛАН НА ДЕНЬ</p><h2 id="day-title"></h2><p id="day-kind" class="day-kind"></p>
+        <p id="past-notice" class="past-notice" hidden>Прошедший день: можно только отмечать выполнение задач.</p>
+        <div class="section-heading task-heading"><h3>Крупные задачи</h3><button type="button" id="add-task" class="primary">+ Добавить задачу</button></div><div id="large-tasks"></div>
+        <div id="schedule"></div>
+      </section>
+    </div>
+    <section class="backup" aria-label="Резервная копия">
+      <h2>Резервная копия</h2>
+      <p>Сохраните задачи в файл или восстановите их из копии.</p>
+      <div class="backup-actions"><button type="button" id="backup-export">Скачать резервную копию</button><button type="button" id="backup-import">Загрузить резервную копию</button></div>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      <p id="backup-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <dialog id="task-dialog" aria-labelledby="form-title">
+    <form id="task-form" novalidate>
+      <h2 id="form-title">Новая задача</h2>
+      <label>Название <input name="title" maxlength="200" required autocomplete="off"></label>
+      <fieldset class="category-choices"><legend>Категория</legend>
+        <label class="category-choice category-personal"><input type="radio" name="category" value="personal" required><span>Личное</span></label>
+        <label class="category-choice category-work"><input type="radio" name="category" value="work"><span>Рабочее</span></label>
+        <label class="category-choice category-travel"><input type="radio" name="category" value="travel"><span>Отпуск</span></label>
+        <label class="category-choice category-trip"><input type="radio" name="category" value="trip"><span>Поездка</span></label>
+      </fieldset>
+      <label>Дата <input name="date" type="date" min="2027-01-01" max="2027-03-31" required></label>
+      <label id="range-choice" class="range-choice" hidden><span><input name="multi" type="checkbox"> На несколько дней</span></label>
+      <label id="end-date-label" hidden>Дата окончания <input name="endDate" type="date" min="2027-01-01" max="2027-03-31"></label>
+      <label id="slot-label">Раздел <select name="slot" id="task-slot"></select></label>
+      <label id="time-label">Время <select name="time"><option value="">Не указано</option></select></label>
+      <p id="form-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-task">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
+    </form>
+  </dialog>
+  <p id="storage-error" class="storage-error" role="alert" hidden></p>
+</body>
+</html>
